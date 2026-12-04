@@ -102,6 +102,18 @@ const keystoneConfig = config({
     },
   },
   server: {
+    // Keystone installs this before Apollo so browser preflights do not reach
+    // GraphQL/CSRF validation. Public queries do not use CMS cookies.
+    cors:
+      envVar.accessControlStrategy === 'gql' &&
+      process.env.NODE_ENV !== 'development'
+        ? {
+            origin: ['https://watchmoney.ccw.org.tw'],
+            methods: ['GET', 'POST', 'OPTIONS'],
+            allowedHeaders: ['Content-Type', 'Accept'],
+            credentials: false,
+          }
+        : undefined,
     healthCheck: {
       path: '/health_check',
       data: { status: 'healthy' },

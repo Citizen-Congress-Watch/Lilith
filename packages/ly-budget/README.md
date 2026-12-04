@@ -55,6 +55,13 @@ docker build -t ly-budget .
 docker run -p 3000:3000 ly-budget
 ```
 
+### 公開 GraphQL 的 CORS
+
+`ACCESS_CONTROL_STRATEGY=gql` 且非 development 環境時，允許
+`https://watchmoney.ccw.org.tw` 透過 GET／POST 查詢，並由 Keystone 的
+`server.cors` 在 Apollo 驗證之前處理 OPTIONS 預檢。不允許跨來源 credentials，
+GraphQL 維持唯讀；CMS 與 preview 不套用此來源白名單。修改後需重新建置及部署映像。
+
 ## 資料庫遷移
 
 ```bash
