@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const { randomBytes } = require('node:crypto')
+const { IncomingMessage, ServerResponse } = require('node:http')
+const { Duplex } = require('node:stream')
 const fs = require('node:fs')
 const path = require('node:path')
 const ts = require('typescript')
@@ -26,7 +28,13 @@ require.extensions['.ts'] = (module, filename) => {
   })
   module._compile(result.outputText, filename)
 }
-const { createSystem, initConfig } = require('@keystone-6/core/system')
+// Load all Keystone modules in the same mode as the deployed service.
+process.env.NODE_ENV = 'production'
+const {
+  createSystem,
+  initConfig,
+  createExpressServer,
+} = require('@keystone-6/core/system')
 const { graphql, validateSchema } = require('graphql')
 const Iron = require('@hapi/iron')
 const root = path.resolve(__dirname, '..')
@@ -43,6 +51,123 @@ function load(strategy) {
 function identity(role, id = '1') {
   return { listKey: 'User', itemId: id, data: { id, name: 'same-name', role } }
 }
+
+// Exercise Keystone's real HTTP middleware without opening a network port.
+function request(app, { method, headers, body }) {
+  return new Promise((resolve, reject) => {
+    const socket = new Duplex({
+      read() {},
+      write(chunk, encoding, done) {
+        done()
+      },
+    })
+    const req = new IncomingMessage(socket)
+    req.method = method
+    req.url = '/api/graphql'
+    req.complete = true
+    req.headers = Object.fromEntries(
+      Object.entries(headers).map(([key, value]) => [key.toLowerCase(), value])
+    )
+    if (body) req.headers['content-length'] = String(Buffer.byteLength(body))
+    const res = new ServerResponse(req)
+    res.assignSocket(socket)
+    const chunks = []
+    for (const method of ['write', 'end']) {
+      const original = res[method]
+      res[method] = function (chunk, ...args) {
+        if (typeof chunk === 'string' || Buffer.isBuffer(chunk))
+          chunks.push(Buffer.from(chunk))
+        return original.call(this, chunk, ...args)
+      }
+    }
+    res.on('error', reject)
+    res.on('finish', () => {
+      socket.destroy()
+      resolve({
+        status: res.statusCode,
+        headers: new Headers(res.getHeaders()),
+        json: () => JSON.parse(Buffer.concat(chunks).toString()),
+      })
+    })
+    req.push(body || null)
+    if (body) req.push(null)
+    app(req, res)
+  })
+}
+
+test('production GQL handles Watchmoney preflights and queries without allowing credentials or writes', async () => {
+  let server
+  try {
+    const config = initConfig(load('gql'))
+    class NoDatabaseClient {}
+    const system = createSystem(config)
+    const { context } = system.getKeystone({
+      PrismaClient: NoDatabaseClient,
+      Prisma: {},
+    })
+    server = await createExpressServer(config, system.graphQLSchema, context)
+    const origin = 'https://watchmoney.ccw.org.tw'
+    const preflight = await request(server.expressServer, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'content-type',
+      },
+    })
+    assert.equal(preflight.status, 204)
+    assert.equal(preflight.headers.get('access-control-allow-origin'), origin)
+    assert.match(preflight.headers.get('access-control-allow-methods'), /POST/)
+    assert.match(
+      preflight.headers.get('access-control-allow-headers'),
+      /Content-Type/i
+    )
+    assert.equal(preflight.headers.get('access-control-allow-credentials'), null)
+    assert.match(preflight.headers.get('vary'), /Origin/)
+
+    for (const untrusted of [
+      'https://example.com',
+      'https://watchmoney.ccw.org.tw.example.com',
+      'http://watchmoney.ccw.org.tw',
+      'null',
+    ]) {
+      const denied = await request(server.expressServer, {
+        method: 'OPTIONS',
+        headers: {
+          Origin: untrusted,
+          'Access-Control-Request-Method': 'POST',
+          'Access-Control-Request-Headers': 'content-type',
+        },
+      })
+      assert.equal(denied.headers.get('access-control-allow-origin'), null)
+    }
+    const post = (query) =>
+      request(server.expressServer, {
+        method: 'POST',
+        headers: {
+          Origin: origin,
+          'Content-Type': 'application/json',
+          Accept: 'application/graphql-response+json',
+        },
+        body: JSON.stringify({ query }),
+      })
+    const query = await post('{ __typename }')
+    assert.equal(query.status, 200)
+    assert.equal(query.headers.get('access-control-allow-origin'), origin)
+    assert.equal(query.headers.get('access-control-allow-credentials'), null)
+    assert.deepEqual(await query.json(), { data: { __typename: 'Query' } })
+    const mutation = await post('mutation { createProposal(data: {}) { id } }')
+    assert.equal(mutation.status, 400)
+    assert.ok((await mutation.json()).errors.length)
+    // Public CORS must not extend to the authenticated CMS or preview service.
+    assert.equal(load('cms').server.cors, undefined)
+    assert.equal(load('preview').server.cors, undefined)
+  } finally {
+    if (server) {
+      await server.apolloServer.stop()
+    }
+  }
+})
 
 for (const strategy of ['gql', 'preview']) {
   test(`${strategy}: all lists deny writes, accounts/auth are hidden, GraphQL rejects writes`, async () => {
