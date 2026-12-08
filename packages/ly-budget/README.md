@@ -53,6 +53,11 @@
 migration，再部署唯讀 GQL。請先在 dev 驗證，正式環境另行部署。
 驗證命令：`yarn test:discussion`、`yarn test:security`。
 
+向下相容：原本 Proposal／Meeting 的讀取與匯入欄位不變，新關聯皆非必填；
+逐字資料可在之後另行匯入，不必先回填舊提案。相容性測試會比對新增功能前
+（`b9bc4c4`）的 GraphQL 契約與 Prisma 資料模型，確認既有 API 沒有破壞性
+變更、既有欄位型別／預設值／唯一限制未變，且舊匯入輸入仍有效。
+
 ## 技術架構
 
 - **Keystone 6**: 後端 CMS 框架
