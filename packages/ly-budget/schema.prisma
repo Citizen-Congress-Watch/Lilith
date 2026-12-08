@@ -121,63 +121,87 @@ model BudgetYear {
 }
 
 model Meeting {
-  id                            Int                @id @default(autoincrement())
+  id                            Int                  @id @default(autoincrement())
+  discussions                   ProposalDiscussion[] @relation("ProposalDiscussion_meeting")
   location                      String?
   type                          String?
-  committee                     Committee[]        @relation("Meeting_committee")
-  government                    Government[]       @relation("Meeting_government")
+  committee                     Committee[]          @relation("Meeting_committee")
+  government                    Government[]         @relation("Meeting_government")
   meetingDate                   DateTime?
-  meetingRecordUrl              String             @default("")
-  description                   String             @default("")
-  from_Proposal_meetings        Proposal[]         @relation("Proposal_meetings")
-  from_Proposal_unfreezeHistory Proposal[]         @relation("Proposal_unfreezeHistory")
-  from_RecognitionImage_meeting RecognitionImage[] @relation("RecognitionImage_meeting")
+  meetingRecordUrl              String               @default("")
+  description                   String               @default("")
+  from_Proposal_meetings        Proposal[]           @relation("Proposal_meetings")
+  from_Proposal_unfreezeHistory Proposal[]           @relation("Proposal_unfreezeHistory")
+  from_RecognitionImage_meeting RecognitionImage[]   @relation("RecognitionImage_meeting")
 }
 
 model Proposal {
-  id                                        Int                @id @default(autoincrement())
-  government                                Government?        @relation("Proposal_government", fields: [governmentId], references: [id])
-  governmentId                              Int?               @map("government")
-  meetings                                  Meeting[]          @relation("Proposal_meetings")
-  year                                      BudgetYear?        @relation("Proposal_year", fields: [yearId], references: [id])
-  yearId                                    Int?               @map("year")
-  mergedProposals                           Proposal[]         @relation("Proposal_mergedParentProposals")
-  mergedParentProposals                     Proposal?          @relation("Proposal_mergedParentProposals", fields: [mergedParentProposalsId], references: [id])
-  mergedParentProposalsId                   Int?               @map("mergedParentProposals")
-  historicalProposals                       Proposal[]         @relation("Proposal_historicalParentProposals")
-  historicalParentProposals                 Proposal?          @relation("Proposal_historicalParentProposals", fields: [historicalParentProposalsId], references: [id])
-  historicalParentProposalsId               Int?               @map("historicalParentProposals")
-  proposers                                 People[]           @relation("Proposal_proposers")
-  coSigners                                 People[]           @relation("Proposal_coSigners")
-  proposalTypes                             Json               @default("[]") @map("proposal_types")
+  id                                        Int                  @id @default(autoincrement())
+  discussions                               ProposalDiscussion[] @relation("Proposal_discussions")
+  government                                Government?          @relation("Proposal_government", fields: [governmentId], references: [id])
+  governmentId                              Int?                 @map("government")
+  meetings                                  Meeting[]            @relation("Proposal_meetings")
+  year                                      BudgetYear?          @relation("Proposal_year", fields: [yearId], references: [id])
+  yearId                                    Int?                 @map("year")
+  mergedProposals                           Proposal[]           @relation("Proposal_mergedParentProposals")
+  mergedParentProposals                     Proposal?            @relation("Proposal_mergedParentProposals", fields: [mergedParentProposalsId], references: [id])
+  mergedParentProposalsId                   Int?                 @map("mergedParentProposals")
+  historicalProposals                       Proposal[]           @relation("Proposal_historicalParentProposals")
+  historicalParentProposals                 Proposal?            @relation("Proposal_historicalParentProposals", fields: [historicalParentProposalsId], references: [id])
+  historicalParentProposalsId               Int?                 @map("historicalParentProposals")
+  proposers                                 People[]             @relation("Proposal_proposers")
+  coSigners                                 People[]             @relation("Proposal_coSigners")
+  proposalTypes                             Json                 @default("[]") @map("proposal_types")
   result                                    String?
   reductionAmount                           Float?
   freezeAmount                              Float?
-  budgetImageUrls                           Json               @default("[]") @map("budget_image_urls")
+  budgetImageUrls                           Json                 @default("[]") @map("budget_image_urls")
   budgetImageUrl                            String?
-  budget                                    Budget?            @relation("Proposal_budget", fields: [budgetId], references: [id])
-  budgetId                                  Int?               @map("budget")
+  budget                                    Budget?              @relation("Proposal_budget", fields: [budgetId], references: [id])
+  budgetId                                  Int?                 @map("budget")
   cost                                      Float?
   budgetAmount                              Float?
   unfreezeStatus                            String?
-  unfreezeHistory                           Meeting[]          @relation("Proposal_unfreezeHistory")
+  unfreezeHistory                           Meeting[]            @relation("Proposal_unfreezeHistory")
   unfreezeReport                            String?
   description                               String?
   reason                                    String?
-  react_good                                Int?               @default(0)
-  react_angry                               Int?               @default(0)
-  react_whatever                            Int?               @default(0)
-  react_disappoint                          Int?               @default(0)
+  react_good                                Int?                 @default(0)
+  react_angry                               Int?                 @default(0)
+  react_whatever                            Int?                 @default(0)
+  react_disappoint                          Int?                 @default(0)
   recognitionAnswer                         String?
-  publishStatus                             String?            @default("draft")
-  from_RecognitionImage_historicalProposals RecognitionImage[] @relation("RecognitionImage_historicalProposals")
-  from_RecognitionImage_mergedProposals     RecognitionImage[] @relation("RecognitionImage_mergedProposals")
+  publishStatus                             String?              @default("draft")
+  from_RecognitionImage_historicalProposals RecognitionImage[]   @relation("RecognitionImage_historicalProposals")
+  from_RecognitionImage_mergedProposals     RecognitionImage[]   @relation("RecognitionImage_mergedProposals")
 
   @@index([governmentId])
   @@index([yearId])
   @@index([mergedParentProposalsId])
   @@index([historicalParentProposalsId])
   @@index([budgetId])
+  @@index([publishStatus])
+}
+
+model ProposalDiscussion {
+  id                  Int        @id @default(autoincrement())
+  reviewItemId        String     @unique @default("")
+  meeting             Meeting?   @relation("ProposalDiscussion_meeting", fields: [meetingId], references: [id])
+  meetingId           Int?       @map("meeting")
+  proposals           Proposal[] @relation("Proposal_discussions")
+  committee           String     @default("")
+  caseNumber          String     @default("")
+  outcome             String     @default("")
+  outcomeConfirmation String?    @default("draft")
+  mergedIntoCase      String     @default("")
+  excerpt             Json?      @default("{\"blocks\":[]}")
+  sourceDocuments     Json?      @default("[]")
+  proposalRefs        Json?      @default("[]")
+  evidenceSha256      String     @default("")
+  sourceSha256        String     @default("")
+  publishStatus       String?    @default("draft")
+
+  @@index([meetingId])
   @@index([publishStatus])
 }
 

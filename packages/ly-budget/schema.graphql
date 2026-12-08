@@ -747,6 +747,8 @@ input UserRelateToOneForCreateInput {
 
 type Meeting {
   id: ID!
+  discussions(where: ProposalDiscussionWhereInput! = {}, orderBy: [ProposalDiscussionOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ProposalDiscussionWhereUniqueInput): [ProposalDiscussion!]
+  discussionsCount(where: ProposalDiscussionWhereInput! = {}): Int
   location: String
   type: String
   committee(where: CommitteeWhereInput! = {}, orderBy: [CommitteeOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: CommitteeWhereUniqueInput): [Committee!]
@@ -768,6 +770,7 @@ input MeetingWhereInput {
   OR: [MeetingWhereInput!]
   NOT: [MeetingWhereInput!]
   id: IDFilter
+  discussions: ProposalDiscussionManyRelationFilter
   location: StringNullableFilter
   type: StringNullableFilter
   committee: CommitteeManyRelationFilter
@@ -775,6 +778,12 @@ input MeetingWhereInput {
   meetingDate: DateTimeNullableFilter
   meetingRecordUrl: StringFilter
   description: StringFilter
+}
+
+input ProposalDiscussionManyRelationFilter {
+  every: ProposalDiscussionWhereInput
+  some: ProposalDiscussionWhereInput
+  none: ProposalDiscussionWhereInput
 }
 
 input GovernmentManyRelationFilter {
@@ -793,6 +802,7 @@ input MeetingOrderByInput {
 }
 
 input MeetingUpdateInput {
+  discussions: ProposalDiscussionRelateToManyForUpdateInput
   location: String
   type: String
   committee: CommitteeRelateToManyForUpdateInput
@@ -800,6 +810,13 @@ input MeetingUpdateInput {
   meetingDate: DateTime
   meetingRecordUrl: String
   description: String
+}
+
+input ProposalDiscussionRelateToManyForUpdateInput {
+  disconnect: [ProposalDiscussionWhereUniqueInput!]
+  set: [ProposalDiscussionWhereUniqueInput!]
+  create: [ProposalDiscussionCreateInput!]
+  connect: [ProposalDiscussionWhereUniqueInput!]
 }
 
 input GovernmentRelateToManyForUpdateInput {
@@ -815,6 +832,7 @@ input MeetingUpdateArgs {
 }
 
 input MeetingCreateInput {
+  discussions: ProposalDiscussionRelateToManyForCreateInput
   location: String
   type: String
   committee: CommitteeRelateToManyForCreateInput
@@ -824,6 +842,11 @@ input MeetingCreateInput {
   description: String
 }
 
+input ProposalDiscussionRelateToManyForCreateInput {
+  create: [ProposalDiscussionCreateInput!]
+  connect: [ProposalDiscussionWhereUniqueInput!]
+}
+
 input GovernmentRelateToManyForCreateInput {
   create: [GovernmentCreateInput!]
   connect: [GovernmentWhereUniqueInput!]
@@ -831,6 +854,8 @@ input GovernmentRelateToManyForCreateInput {
 
 type Proposal {
   id: ID!
+  discussions(where: ProposalDiscussionWhereInput! = {}, orderBy: [ProposalDiscussionOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ProposalDiscussionWhereUniqueInput): [ProposalDiscussion!]
+  discussionsCount(where: ProposalDiscussionWhereInput! = {}): Int
   government: Government
   meetings(where: MeetingWhereInput! = {}, orderBy: [MeetingOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: MeetingWhereUniqueInput): [Meeting!]
   meetingsCount(where: MeetingWhereInput! = {}): Int
@@ -889,6 +914,7 @@ input ProposalWhereInput {
   OR: [ProposalWhereInput!]
   NOT: [ProposalWhereInput!]
   id: IDFilter
+  discussions: ProposalDiscussionManyRelationFilter
   government: GovernmentWhereInput
   meetings: MeetingManyRelationFilter
   year: BudgetYearWhereInput
@@ -956,6 +982,7 @@ input ProposalOrderByInput {
 }
 
 input ProposalUpdateInput {
+  discussions: ProposalDiscussionRelateToManyForUpdateInput
   government: GovernmentRelateToOneForUpdateInput
   meetings: MeetingRelateToManyForUpdateInput
   year: BudgetYearRelateToOneForUpdateInput
@@ -1017,6 +1044,7 @@ input ProposalUpdateArgs {
 }
 
 input ProposalCreateInput {
+  discussions: ProposalDiscussionRelateToManyForCreateInput
   government: GovernmentRelateToOneForCreateInput
   meetings: MeetingRelateToManyForCreateInput
   year: BudgetYearRelateToOneForCreateInput
@@ -1065,6 +1093,111 @@ input ProposalRelateToOneForCreateInput {
 input BudgetRelateToOneForCreateInput {
   create: BudgetCreateInput
   connect: BudgetWhereUniqueInput
+}
+
+type ProposalDiscussion {
+  id: ID!
+  reviewItemId: String
+  meeting: Meeting
+  proposals(where: ProposalWhereInput! = {}, orderBy: [ProposalOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ProposalWhereUniqueInput): [Proposal!]
+  proposalsCount(where: ProposalWhereInput! = {}): Int
+  committee: String
+  caseNumber: String
+  outcome: String
+  outcomeConfirmation: String
+  mergedIntoCase: String
+  excerpt: JSON
+  sourceDocuments: JSON
+  proposalRefs: JSON
+  evidenceSha256: String
+  sourceSha256: String
+  publishStatus: String
+}
+
+input ProposalDiscussionWhereUniqueInput {
+  id: ID
+  reviewItemId: String
+}
+
+input ProposalDiscussionWhereInput {
+  AND: [ProposalDiscussionWhereInput!]
+  OR: [ProposalDiscussionWhereInput!]
+  NOT: [ProposalDiscussionWhereInput!]
+  id: IDFilter
+  reviewItemId: StringFilter
+  meeting: MeetingWhereInput
+  proposals: ProposalManyRelationFilter
+  committee: StringFilter
+  caseNumber: StringFilter
+  outcome: StringFilter
+  outcomeConfirmation: StringNullableFilter
+  mergedIntoCase: StringFilter
+  evidenceSha256: StringFilter
+  sourceSha256: StringFilter
+  publishStatus: StringNullableFilter
+}
+
+input ProposalDiscussionOrderByInput {
+  id: OrderDirection
+  reviewItemId: OrderDirection
+  committee: OrderDirection
+  caseNumber: OrderDirection
+  outcome: OrderDirection
+  outcomeConfirmation: OrderDirection
+  mergedIntoCase: OrderDirection
+  evidenceSha256: OrderDirection
+  sourceSha256: OrderDirection
+  publishStatus: OrderDirection
+}
+
+input ProposalDiscussionUpdateInput {
+  reviewItemId: String
+  meeting: MeetingRelateToOneForUpdateInput
+  proposals: ProposalRelateToManyForUpdateInput
+  committee: String
+  caseNumber: String
+  outcome: String
+  outcomeConfirmation: String
+  mergedIntoCase: String
+  excerpt: JSON
+  sourceDocuments: JSON
+  proposalRefs: JSON
+  evidenceSha256: String
+  sourceSha256: String
+  publishStatus: String
+}
+
+input MeetingRelateToOneForUpdateInput {
+  create: MeetingCreateInput
+  connect: MeetingWhereUniqueInput
+  disconnect: Boolean
+}
+
+input ProposalDiscussionUpdateArgs {
+  where: ProposalDiscussionWhereUniqueInput!
+  data: ProposalDiscussionUpdateInput!
+}
+
+input ProposalDiscussionCreateInput {
+  reviewItemId: String
+  meeting: MeetingRelateToOneForCreateInput
+  proposals: ProposalRelateToManyForCreateInput
+  committee: String
+  caseNumber: String
+  outcome: String
+  outcomeConfirmation: String
+  mergedIntoCase: String
+  excerpt: JSON
+  sourceDocuments: JSON
+  proposalRefs: JSON
+  evidenceSha256: String
+  sourceSha256: String
+  publishStatus: String
+}
+
+input MeetingRelateToOneForCreateInput {
+  create: MeetingCreateInput
+  connect: MeetingWhereUniqueInput
 }
 
 type RecognitionImage {
@@ -1123,12 +1256,6 @@ input RecognitionImageUpdateInput {
   description: String
 }
 
-input MeetingRelateToOneForUpdateInput {
-  create: MeetingCreateInput
-  connect: MeetingWhereUniqueInput
-  disconnect: Boolean
-}
-
 input RecognitionImageUpdateArgs {
   where: RecognitionImageWhereUniqueInput!
   data: RecognitionImageUpdateInput!
@@ -1144,11 +1271,6 @@ input RecognitionImageCreateInput {
   result: String
   verificationStatus: String
   description: String
-}
-
-input MeetingRelateToOneForCreateInput {
-  create: MeetingCreateInput
-  connect: MeetingWhereUniqueInput
 }
 
 type RecognitionStatus {
@@ -1322,6 +1444,12 @@ type Mutation {
   updateProposals(data: [ProposalUpdateArgs!]!): [Proposal]
   deleteProposal(where: ProposalWhereUniqueInput!): Proposal
   deleteProposals(where: [ProposalWhereUniqueInput!]!): [Proposal]
+  createProposalDiscussion(data: ProposalDiscussionCreateInput!): ProposalDiscussion
+  createProposalDiscussions(data: [ProposalDiscussionCreateInput!]!): [ProposalDiscussion]
+  updateProposalDiscussion(where: ProposalDiscussionWhereUniqueInput!, data: ProposalDiscussionUpdateInput!): ProposalDiscussion
+  updateProposalDiscussions(data: [ProposalDiscussionUpdateArgs!]!): [ProposalDiscussion]
+  deleteProposalDiscussion(where: ProposalDiscussionWhereUniqueInput!): ProposalDiscussion
+  deleteProposalDiscussions(where: [ProposalDiscussionWhereUniqueInput!]!): [ProposalDiscussion]
   createRecognitionImage(data: RecognitionImageCreateInput!): RecognitionImage
   createRecognitionImages(data: [RecognitionImageCreateInput!]!): [RecognitionImage]
   updateRecognitionImage(where: RecognitionImageWhereUniqueInput!, data: RecognitionImageUpdateInput!): RecognitionImage
@@ -1368,6 +1496,9 @@ type Query {
   proposals(where: ProposalWhereInput! = {}, orderBy: [ProposalOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ProposalWhereUniqueInput): [Proposal!]
   proposal(where: ProposalWhereUniqueInput!): Proposal
   proposalsCount(where: ProposalWhereInput! = {}): Int
+  proposalDiscussions(where: ProposalDiscussionWhereInput! = {}, orderBy: [ProposalDiscussionOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ProposalDiscussionWhereUniqueInput): [ProposalDiscussion!]
+  proposalDiscussion(where: ProposalDiscussionWhereUniqueInput!): ProposalDiscussion
+  proposalDiscussionsCount(where: ProposalDiscussionWhereInput! = {}): Int
   recognitionImages(where: RecognitionImageWhereInput! = {}, orderBy: [RecognitionImageOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: RecognitionImageWhereUniqueInput): [RecognitionImage!]
   recognitionImage(where: RecognitionImageWhereUniqueInput!): RecognitionImage
   recognitionImagesCount(where: RecognitionImageWhereInput! = {}): Int

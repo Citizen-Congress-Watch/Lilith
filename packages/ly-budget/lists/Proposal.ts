@@ -104,6 +104,9 @@ async function getBudgetId(item: Record<string, any>, context: any): Promise<str
 
 const listConfigurations = list({
   fields: {
+    discussions: relationship({
+      label: '審議過程', ref: 'ProposalDiscussion.proposals', many: true,
+    }),
     government: relationship({
       label: '部會',
       ref: 'Government',

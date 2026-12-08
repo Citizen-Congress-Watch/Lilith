@@ -9,7 +9,7 @@ import {
   googleAuthSchema,
   readGoogleOAuthConfig,
 } from './google-auth'
-import { isReadOnly } from './security-config'
+import { isReadOnly, readPublicGraphqlOrigins } from './security-config'
 import { canUseAdminUI } from './access'
 import { readOnlySchema } from './read-only-schema'
 import Keyv from 'keyv'
@@ -108,7 +108,7 @@ const keystoneConfig = config({
       envVar.accessControlStrategy === 'gql' &&
       process.env.NODE_ENV !== 'development'
         ? {
-            origin: ['https://watchmoney.ccw.org.tw'],
+            origin: readPublicGraphqlOrigins(),
             methods: ['GET', 'POST', 'OPTIONS'],
             allowedHeaders: ['Content-Type', 'Accept'],
             credentials: false,
