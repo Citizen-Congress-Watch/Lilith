@@ -21,6 +21,43 @@
 - **辨識圖檔** (RecognitionImage): 管理會議相關圖檔
 - **辨識狀態** (RecognitionStatus): 管理圖像辨識結果
 
+## 提案審議過程
+
+`ProposalDiscussion` 儲存一場會議對一個原案號的討論節錄，可關聯多筆
+`Proposal.discussions`；每場會議各建一筆，不將協商與院會結果互相覆寫。
+`meeting` 使用真正的 Meeting 關聯，前端從該 Meeting 讀取日期與
+`meetingRecordUrl`，不以文件代碼或 CSV 列號代替後台 ID。
+
+網站討論 JSON（`proposal-discussion-excerpts.v1`）的對應欄位：
+
+| 匯出欄位 | 後台欄位 |
+| --- | --- |
+| `review_item_id` | `reviewItemId`（唯一鍵，避免重複匯入） |
+| `meeting.meeting_id` | `meeting.connect.id` |
+| `meeting.committee`／`case_number` | `committee`／`caseNumber` |
+| `outcome.value`／`confirmation`／`merged_into_case` | `outcome`／`outcomeConfirmation`／`mergedIntoCase` |
+| `proposal_refs[].proposal_id` | `proposals` 關聯；只使用人工確認且已有真正 ID 的配對 |
+| `proposal_refs` | `proposalRefs`，保留尚未取得 ID 的 client_key 與追查資料 |
+| `excerpt` | `excerpt` JSON，完整保留 blocks、原文順序、刪節與段落來源 |
+| `source_documents` | `sourceDocuments` |
+| `evidence_sha256`／外層 `source_sha256` | `evidenceSha256`／`sourceSha256` |
+
+新增資料預設草稿。發布前須有真實 Meeting、至少一筆 Proposal 關聯，以及至少
+一段文字；非連續段落須保留明確的 `⋯⋯` omission block。尚未確認的本次會議
+結果不顯示為已確認結果，且此 list 不會改寫 Proposal 的審議結果。
+公開 gql／preview 僅可查已發布資料，禁止資料寫入；CMS 沿用既有身分與角色
+檢查。`example_only=true` 的版面示範不可直接當成已確認資料匯入。
+
+資料庫結構由 `20261208090000_add_proposal_discussion` migration 建立，只新增
+審議紀錄與關聯表，不更動既有提案文字、金額或結果。部署順序仍是 CMS 先執行
+migration，再部署唯讀 GQL。請先在 dev 驗證，正式環境另行部署。
+驗證命令：`yarn test:discussion`、`yarn test:security`。
+
+向下相容：原本 Proposal／Meeting 的讀取與匯入欄位不變，新關聯皆非必填；
+逐字資料可在之後另行匯入，不必先回填舊提案。相容性測試會比對新增功能前
+（`b9bc4c4`）的 GraphQL 契約與 Prisma 資料模型，確認既有 API 沒有破壞性
+變更、既有欄位型別／預設值／唯一限制未變，且舊匯入輸入仍有效。
+
 ## 技術架構
 
 - **Keystone 6**: 後端 CMS 框架
@@ -61,6 +98,12 @@ docker run -p 3000:3000 ly-budget
 `https://watchmoney.ccw.org.tw` 透過 GET／POST 查詢，並由 Keystone 的
 `server.cors` 在 Apollo 驗證之前處理 OPTIONS 預檢。不允許跨來源 credentials，
 GraphQL 維持唯讀；CMS 與 preview 不套用此來源白名單。修改後需重新建置及部署映像。
+
+`PUBLIC_GQL_ALLOWED_ORIGINS` 可指定以逗號分隔的精確 HTTPS origin；未設定時
+仍只允許上述正式網域。READr 測試 Pages 由測試 GQL 設定
+`https://watchmoney.ccw.org.tw,https://readr-media.github.io`，不變更正式服務。
+不接受萬用字元、HTTP、含路徑或帳密的網址；此設定只作用於公開唯讀 GQL，
+不開放 CMS 登入或跨來源 credentials，也不增加資料寫入能力。
 
 ## 資料庫遷移
 

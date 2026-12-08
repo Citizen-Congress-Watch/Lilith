@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "ly budget data platform",
   "scripts": {
+    "test:discussion": "node --test tests/discussion.test.cjs tests/discussion-compatibility.test.cjs",
     "test:security": "node --test tests/security.test.cjs tests/startup.test.cjs tests/google-auth.test.cjs",
     "dev": "keystone dev",
     "start": "keystone start",
