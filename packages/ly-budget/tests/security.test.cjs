@@ -169,6 +169,42 @@ test('production GQL handles Watchmoney preflights and queries without allowing 
   }
 })
 
+test('configured READr test origin can read GQL, without credentials, writes or CMS access', async () => {
+  let server
+  const previous = process.env.PUBLIC_GQL_ALLOWED_ORIGINS
+  try {
+    process.env.PUBLIC_GQL_ALLOWED_ORIGINS = 'https://watchmoney.ccw.org.tw,https://readr-media.github.io'
+    const config = initConfig(load('gql'))
+    const system = createSystem(config)
+    const { context } = system.getKeystone({ PrismaClient: class {}, Prisma: {} })
+    server = await createExpressServer(config, system.graphQLSchema, context)
+    const origin = 'https://readr-media.github.io'
+    const preflight = await request(server.expressServer, {
+      method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' },
+    })
+    assert.equal(preflight.status, 204)
+    assert.equal(preflight.headers.get('access-control-allow-origin'), origin)
+    assert.equal(preflight.headers.get('access-control-allow-credentials'), null)
+    const denied = await request(server.expressServer, {
+      method: 'OPTIONS', headers: { Origin: 'https://readr-media.github.io.example.com', 'Access-Control-Request-Method': 'POST' },
+    })
+    assert.equal(denied.headers.get('access-control-allow-origin'), null)
+    const post = query => request(server.expressServer, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) })
+    assert.deepEqual(await (await post('{ __typename }')).json(), { data: { __typename: 'Query' } })
+    assert.equal((await post('mutation { createProposal(data: {}) { id } }')).status, 400)
+    assert.equal(load('cms').server.cors, undefined)
+    assert.equal(load('preview').server.cors, undefined)
+    for (const invalid of ['*', 'http://readr-media.github.io', 'https://readr-media.github.io/path', 'https://u:p@readr-media.github.io']) {
+      process.env.PUBLIC_GQL_ALLOWED_ORIGINS = invalid
+      assert.throws(() => load('gql'), /exact HTTPS origins/)
+    }
+  } finally {
+    if (previous === undefined) delete process.env.PUBLIC_GQL_ALLOWED_ORIGINS
+    else process.env.PUBLIC_GQL_ALLOWED_ORIGINS = previous
+    if (server) await server.apolloServer.stop()
+  }
+})
+
 for (const strategy of ['gql', 'preview']) {
   test(`${strategy}: all lists deny writes, accounts/auth are hidden, GraphQL rejects writes`, async () => {
     const config = load(strategy)

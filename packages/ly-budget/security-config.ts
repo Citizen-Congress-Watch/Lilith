@@ -11,6 +11,18 @@ export function readAccessControlStrategy(
 export const accessControlStrategy = readAccessControlStrategy()
 export const isReadOnly = accessControlStrategy !== 'cms'
 
+export function readPublicGraphqlOrigins(value = process.env.PUBLIC_GQL_ALLOWED_ORIGINS): string[] {
+  if (!value?.trim()) return ['https://watchmoney.ccw.org.tw']
+  const origins = value.split(',').map(origin => origin.trim())
+  for (const origin of origins) {
+    let parsed: URL
+    try { parsed = new URL(origin) } catch { throw new Error('PUBLIC_GQL_ALLOWED_ORIGINS must contain exact HTTPS origins') }
+    if (parsed.protocol !== 'https:' || parsed.origin !== origin || parsed.username || parsed.password)
+      throw new Error('PUBLIC_GQL_ALLOWED_ORIGINS must contain exact HTTPS origins')
+  }
+  return [...new Set(origins)]
+}
+
 export function validateSessionSecret(secret: string | undefined): string {
   if (
     !secret ||

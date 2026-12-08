@@ -99,6 +99,12 @@ docker run -p 3000:3000 ly-budget
 `server.cors` 在 Apollo 驗證之前處理 OPTIONS 預檢。不允許跨來源 credentials，
 GraphQL 維持唯讀；CMS 與 preview 不套用此來源白名單。修改後需重新建置及部署映像。
 
+`PUBLIC_GQL_ALLOWED_ORIGINS` 可指定以逗號分隔的精確 HTTPS origin；未設定時
+仍只允許上述正式網域。READr 測試 Pages 由測試 GQL 設定
+`https://watchmoney.ccw.org.tw,https://readr-media.github.io`，不變更正式服務。
+不接受萬用字元、HTTP、含路徑或帳密的網址；此設定只作用於公開唯讀 GQL，
+不開放 CMS 登入或跨來源 credentials，也不增加資料寫入能力。
+
 ## 資料庫遷移
 
 ```bash
