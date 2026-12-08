@@ -18,6 +18,9 @@ const typeOptions = [
 
 const listConfigurations = list({
   fields: {
+    discussions: relationship({
+      label: '提案審議過程', ref: 'ProposalDiscussion.meeting', many: true,
+    }),
     location: select({
       label: '地點',
       options: locationOptions,

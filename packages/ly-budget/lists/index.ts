@@ -8,6 +8,7 @@ import Budget from './Budget'
 import BudgetYear from './BudgetYear'
 import Meeting from './Meeting'
 import Proposal from './Proposal'
+import ProposalDiscussion from './ProposalDiscussion'
 import RecognitionImage from './RecognitionImage'
 import RecognitionStatus from './RecognitionStatus'
 import { isReadOnly } from '../security-config'
@@ -23,6 +24,7 @@ export const listDefinition = {
   BudgetYear,
   Meeting,
   Proposal,
+  ProposalDiscussion,
   RecognitionImage,
   RecognitionStatus,
 }
