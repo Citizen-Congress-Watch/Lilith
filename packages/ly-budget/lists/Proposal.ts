@@ -1,6 +1,6 @@
 import { list, graphql } from '@keystone-6/core'
 import { utils } from '@mirrormedia/lilith-core'
-import { text, float, select, integer, relationship, multiselect, virtual, json } from '@keystone-6/core/fields'
+import { text, float, select, integer, relationship, multiselect, virtual, json, checkbox } from '@keystone-6/core/fields'
 import { gqlReadOnly } from '../access'
 
 const { allowRoles, admin, moderator, editor } = utils.accessControl
@@ -167,6 +167,11 @@ const listConfigurations = list({
       db: {
         isNullable: true,
       },
+    }),
+    isTotalReduction: checkbox({
+      label: '總刪減案',
+      defaultValue: false,
+      ui: { description: '整體總預算的總刪減規則；網站以特殊底色及外圍泡泡標示，不重複加入一般提案刪減額。' },
     }),
     reductionAmount: float({
       label: '減列金額',

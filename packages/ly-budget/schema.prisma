@@ -153,6 +153,7 @@ model Proposal {
   coSigners                                 People[]             @relation("Proposal_coSigners")
   proposalTypes                             Json                 @default("[]") @map("proposal_types")
   result                                    String?
+  isTotalReduction                          Boolean              @default(false)
   reductionAmount                           Float?
   freezeAmount                              Float?
   budgetImageUrls                           Json                 @default("[]") @map("budget_image_urls")
