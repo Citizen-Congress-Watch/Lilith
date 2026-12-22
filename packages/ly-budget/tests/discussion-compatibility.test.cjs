@@ -41,7 +41,14 @@ test('all existing stored columns, defaults and uniqueness constraints are uncha
     const model = after.datamodel.models.find(m => m.name === oldModel.name)
     assert.ok(model, oldModel.name)
     const stored = fields => fields.filter(f => f.kind !== 'object')
-    assert.deepEqual(stored(model.fields), stored(oldModel.fields), oldModel.name + ' stored columns')
+    const existing = stored(model.fields).filter(f => oldModel.name !== 'Proposal' || f.name !== 'isTotalReduction')
+    assert.deepEqual(existing, stored(oldModel.fields), oldModel.name + ' stored columns')
+    if (oldModel.name === 'Proposal') {
+      const field = model.fields.find(f => f.name === 'isTotalReduction')
+      assert.equal(field.type, 'Boolean')
+      assert.equal(field.isRequired, true)
+      assert.equal(field.default, false)
+    }
     for (const key of ['dbName', 'primaryKey', 'uniqueFields', 'uniqueIndexes']) assert.deepEqual(model[key], oldModel[key], oldModel.name + ' ' + key)
   }
 })

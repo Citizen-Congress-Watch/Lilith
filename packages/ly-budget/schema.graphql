@@ -872,6 +872,7 @@ type Proposal {
   coSignersCount(where: PeopleWhereInput! = {}): Int
   proposalTypes: [ProposalProposalTypeType!]
   result: String
+  isTotalReduction: Boolean
   reductionAmount: Float
   freezeAmount: Float
   budgetImageUrls: JSON
@@ -925,6 +926,7 @@ input ProposalWhereInput {
   proposers: PeopleManyRelationFilter
   coSigners: PeopleManyRelationFilter
   result: StringNullableFilter
+  isTotalReduction: BooleanFilter
   reductionAmount: FloatNullableFilter
   freezeAmount: FloatNullableFilter
   budgetImageUrl: StringNullableFilter
@@ -964,6 +966,7 @@ input IntNullableFilter {
 input ProposalOrderByInput {
   id: OrderDirection
   result: OrderDirection
+  isTotalReduction: OrderDirection
   reductionAmount: OrderDirection
   freezeAmount: OrderDirection
   budgetImageUrl: OrderDirection
@@ -994,6 +997,7 @@ input ProposalUpdateInput {
   coSigners: PeopleRelateToManyForUpdateInput
   proposalTypes: [ProposalProposalTypeType!]
   result: String
+  isTotalReduction: Boolean
   reductionAmount: Float
   freezeAmount: Float
   budgetImageUrls: JSON
@@ -1056,6 +1060,7 @@ input ProposalCreateInput {
   coSigners: PeopleRelateToManyForCreateInput
   proposalTypes: [ProposalProposalTypeType!]
   result: String
+  isTotalReduction: Boolean
   reductionAmount: Float
   freezeAmount: Float
   budgetImageUrls: JSON
